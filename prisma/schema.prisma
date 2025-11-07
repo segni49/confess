@@ -1,0 +1,73 @@
+// Prisma schema for Agaro Confessions Platform
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Confession {
+  id               Int       @id @default(autoincrement())
+  text             String
+  tags             String?
+  contentWarning   String?
+  status           String   // "queued" | "published" | "rejected"
+  channelMessageId Int?
+  createdAt        DateTime @default(now())
+  comments         Comment[]
+}
+
+model Comment {
+  id             Int       @id @default(autoincrement())
+  confessionId   Int
+  text           String
+  aliasIndex     Int       // per-confession local index
+  status         String    // "published" | "rejected"
+  threadMessageId Int?
+  createdAt      DateTime  @default(now())
+  Confession     Confession @relation(fields: [confessionId], references: [id])
+}
+
+model ModerationQueue {
+  id        Int      @id @default(autoincrement())
+  itemType  String   // "confession" | "comment"
+  refId     Int
+  reason    String   // "banned_phrase" | "doxxing" | "sensitive" | "spam"
+  hash      String   // SHA-256 of content
+  createdAt DateTime @default(now())
+}
+
+model Config {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
+}
+
+model ModerationAction {
+  id           Int      @id @default(autoincrement())
+  itemType     String   // "confession" | "comment"
+  refId        Int
+  action       String   // "approve" | "reject" | "redact"
+  reasonCode   String
+  notes        String?
+  hashBefore   String
+  hashAfter    String?
+  redactedText String?
+  createdAt    DateTime @default(now())
+}
+
+// Add Amharic rules/support and locale config
+// Existing Config model is used, just add new keys at runtime:
+//   rules_text_am, support_text_am, locale_default
+
+// Optional: Report table for user reports
+model Report {
+  id           Int      @id @default(autoincrement())
+  itemType     String   // "confession" | "comment"
+  refId        Int
+  reason       String
+  details      String?
+  createdAt    DateTime @default(now())
+}
